@@ -14,6 +14,7 @@ export const SOFT_DELETE_MODELS = new Set<Prisma.ModelName>([
   'CorrectiveAction',
   'RedTag',
   'LocationEvidence',
+  'ImplementationProject',
 ]);
 
 /** Operations whose `where` gets `deletedAt: null` so soft-deleted rows are invisible by default. */

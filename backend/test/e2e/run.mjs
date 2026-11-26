@@ -1,7 +1,7 @@
 // End-to-end suite runner. Requires a running API (E2E_BASE_URL, default http://localhost:3901) on a
 // seeded database (`npm run prisma:seed`). Start the API for tests with:
 //   PORT=3901 PUBLIC_API_URL=http://localhost:3901 NOTIFICATION_SCAN_MINUTES=0 SCHEDULE_GENERATION_MINUTES=0 PUSH_NOTIFICATIONS=off \
-//   AUTH_RATE_LIMIT_PER_MINUTE=1000 TRUST_PROXY=loopback WEBHOOK_ALLOW_PRIVATE=true WEBHOOK_DISPATCH_SECONDS=1 node dist/main.js
+//   AUTH_RATE_LIMIT_PER_MINUTE=1000 TRUST_PROXY=loopback WEBHOOK_ALLOW_PRIVATE=true WEBHOOK_DISPATCH_SECONDS=1 \n//   AI_IMAGE_PROVIDER= AI_TEXT_PROVIDER= node dist/main.js   (AI off: the suites never call an AI provider)
 // Usage: npm run test:e2e [-- suite-name ...]
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
@@ -14,7 +14,7 @@ const base = process.env.E2E_BASE_URL ?? 'http://localhost:3901';
 
 const ORDER = [
   'auth', 'isolation', 'answers', 'roles', 'workflow', 'audits', 'capa', 'areas', 'mobile', 'analytics', 'gamification', 'settings', 'activity',
-  'notifications', 'reports', 'reporting', 'files', 'security', 'subscription', 'workspace', 'evidence', 'integrations', 'admin', 'routines', 'insights', 'quality',
+  'notifications', 'reports', 'reporting', 'files', 'security', 'subscription', 'workspace', 'evidence', 'integrations', 'admin', 'routines', 'insights', 'quality', 'projects',
 ];
 const available = new Map(readdirSync(here).filter((f) => /-e2e\.(mjs|cjs)$/.test(f)).map((f) => [f.replace(/-e2e\.(mjs|cjs)$/, ''), f]));
 const requested = process.argv.slice(2);

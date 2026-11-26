@@ -10,6 +10,8 @@ const p = new PrismaClient();
   const actions = await p.correctiveAction.findMany({ where: { locationId: { in: locIds }, deletedAt: undefined }, select: { id: true } });
   const actionIds = actions.map((a) => a.id);
   const r = {};
+  // 5S projects: phases, areas and confirmations go with the project
+  r.projects = (await p.implementationProject.deleteMany({ where: { name: { startsWith: 'ISO-' }, deletedAt: undefined } })).count;
   r.kudos = (await p.kudos.deleteMany({ where: { message: { startsWith: 'ISO-' } } })).count;
   r.trophyAwards = (await p.trophyAward.deleteMany({ where: { citation: { startsWith: 'ISO-' } } })).count;
   r.notifications = (await p.notification.deleteMany({ where: { OR: [{ entityId: { in: [...actionIds, ...execIds, ...locIds] } }, { body: { contains: 'ISO-' } }, { title: { contains: 'ISO-' } }] } })).count;

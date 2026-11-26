@@ -67,6 +67,7 @@ const SEGMENT_ENTITY: Record<string, string> = {
   imports: 'Import',
   analytics: 'Recognition',
   training: 'Training',
+  projects: 'ImplementationProject',
 };
 
 const GENERIC_HANDLERS = new Set(['create', 'update', 'delete', 'remove', 'patch', 'upsert']);

@@ -56,6 +56,7 @@ const hi: DeepPartial<Messages> = {
   },
   nav: {
     activityLog: 'गतिविधि लॉग',
+    projects: '5S परियोजनाएँ',
     orgSettings: 'संगठन सेटिंग्स',
     integrations: 'इंटीग्रेशन',
     planUsage: 'प्लान और उपयोग',

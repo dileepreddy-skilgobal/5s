@@ -26,31 +26,32 @@ model Tenant {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  users                User[]
-  roles                Role[]
-  permissions          Permission[]
-  orgNodes             OrgNode[]
-  locations            Location[]
-  timelines            LocationTimeline[]
-  documents            LocationDocument[]
-  auditLogs            LocationAuditLog[]
-  standards            Standard[]
-  auditTemplates       AuditTemplate[]
-  auditSchedules       AuditSchedule[]
-  auditInstances       ScheduledAuditInstance[]
-  auditExecutions      AuditExecution[]
-  observations         Observation[]
-  correctiveActions    CorrectiveAction[]
-  redTags              RedTag[]
-  trophyAwards         TrophyAward[]
-  kudos                Kudos[]
-  trainingCertificates TrainingCertificate[]
-  notifications        Notification[]
-  pushDevices          PushDevice[]
-  storedFiles          StoredFile[]
-  apiKeys              ApiKey[]
-  webhooks             WebhookEndpoint[]
-  plan                 Plan?                    @relation(fields: [planId], references: [id], onDelete: SetNull)
+  users                  User[]
+  roles                  Role[]
+  permissions            Permission[]
+  orgNodes               OrgNode[]
+  locations              Location[]
+  timelines              LocationTimeline[]
+  documents              LocationDocument[]
+  auditLogs              LocationAuditLog[]
+  standards              Standard[]
+  auditTemplates         AuditTemplate[]
+  auditSchedules         AuditSchedule[]
+  auditInstances         ScheduledAuditInstance[]
+  auditExecutions        AuditExecution[]
+  observations           Observation[]
+  correctiveActions      CorrectiveAction[]
+  redTags                RedTag[]
+  trophyAwards           TrophyAward[]
+  kudos                  Kudos[]
+  trainingCertificates   TrainingCertificate[]
+  notifications          Notification[]
+  pushDevices            PushDevice[]
+  storedFiles            StoredFile[]
+  apiKeys                ApiKey[]
+  webhooks               WebhookEndpoint[]
+  implementationProjects ImplementationProject[]
+  plan                   Plan?                    @relation(fields: [planId], references: [id], onDelete: SetNull)
 
   @@index([status])
 }
@@ -225,20 +226,22 @@ model Location {
   owner       User?   @relation("LocationOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   backupOwner User?   @relation("LocationBackupOwner", fields: [backupOwnerId], references: [id], onDelete: SetNull)
 
-  timelines         LocationTimeline[]
-  documents         LocationDocument[]
-  auditLogs         LocationAuditLog[]
-  standards         Standard[]
-  auditInstances    ScheduledAuditInstance[]
-  auditExecutions   AuditExecution[]
-  observations      Observation[]
-  correctiveActions CorrectiveAction[]
-  taggedRedTags     RedTag[]                 @relation("RedTagSourceLocation")
-  holdingRedTags    RedTag[]                 @relation("RedTagHoldingArea")
-  trophyAwards      TrophyAward[]
-  routineItems      RoutineItem[]
-  routineChecks     RoutineCheck[]
-  evidence          LocationEvidence[]
+  timelines           LocationTimeline[]
+  documents           LocationDocument[]
+  auditLogs           LocationAuditLog[]
+  standards           Standard[]
+  auditInstances      ScheduledAuditInstance[]
+  auditExecutions     AuditExecution[]
+  observations        Observation[]
+  correctiveActions   CorrectiveAction[]
+  taggedRedTags       RedTag[]                 @relation("RedTagSourceLocation")
+  holdingRedTags      RedTag[]                 @relation("RedTagHoldingArea")
+  trophyAwards        TrophyAward[]
+  routineItems        RoutineItem[]
+  routineChecks       RoutineCheck[]
+  evidence            LocationEvidence[]
+  implementationAreas ImplementationArea[]
+  redTagAreaProjects  ImplementationProject[]
 
   @@unique([tenantId, areaCode])
   @@index([tenantId, orgNodeId])
@@ -617,20 +620,20 @@ model AuditExecution {
 }
 
 model AuditAnswer {
-  id           String   @id @default(uuid())
-  tenantId     String
-  executionId  String
-  questionId   String
-  sectionId    String
-  score        Float    @default(0.0)
-  maxScore     Float    @default(5.0)
-  status       String   @default("CONFORMING") // CONFORMING, MINOR_NC, MAJOR_NC, CRITICAL_FAIL, NOT_APPLICABLE
-  notes        String?
-  evidenceUrls String   @default("[]") // JSON array of photo URLs or annotated photo objects
-  voiceNoteUrl String?
+  id              String   @id @default(uuid())
+  tenantId        String
+  executionId     String
+  questionId      String
+  sectionId       String
+  score           Float    @default(0.0)
+  maxScore        Float    @default(5.0)
+  status          String   @default("CONFORMING") // CONFORMING, MINOR_NC, MAJOR_NC, CRITICAL_FAIL, NOT_APPLICABLE
+  notes           String?
+  evidenceUrls    String   @default("[]") // JSON array of photo URLs or annotated photo objects
+  voiceNoteUrl    String?
   findingSeverity String? // Auditor's chosen finding severity (MINOR/MODERATE/MAJOR/CRITICAL); null = question default
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   execution    AuditExecution        @relation(fields: [executionId], references: [id], onDelete: Cascade)
   question     AuditTemplateQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
@@ -1152,4 +1155,111 @@ model RoutineCheck {
 
   @@unique([itemId, checkDate])
   @@index([tenantId, locationId, checkDate])
+}
+
+// ==========================================
+// 5S IMPLEMENTATION PROJECTS (rollout plan)
+// ==========================================
+
+/// A 5S rollout: the client's seven-phase plan (launch, workplace scan, sort, set in order, shine, standardize,
+/// sustain) applied to a set of areas. Step progress is derived from the work recorded elsewhere in the app;
+/// only steps with no record to check (e.g. "organize resources") are confirmed by hand.
+model ImplementationProject {
+  id              String    @id @default(uuid())
+  tenantId        String
+  code            String // e.g. PRJ-2026-001
+  name            String
+  description     String?
+  /// Phase 1.6: the 5S vision communicated to the factory
+  vision          String?
+  /// Phase 3.1: what counts as unneeded when sorting
+  sortingCriteria String?
+  status          String    @default("ACTIVE") // ACTIVE, ON_HOLD, COMPLETED
+  championId      String? // Programme champion / sponsor
+  startDate       DateTime
+  targetEndDate   DateTime
+  /// Phase 1.4: the frozen kaizen days
+  kaizenStartDate DateTime?
+  kaizenEndDate   DateTime?
+  /// Phase 3.2: where red-tagged items are taken
+  redTagAreaId    String?
+  createdById     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime? // Soft delete: hidden from reads, kept for history
+  deletedById     String?
+
+  tenant     Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  redTagArea Location?                 @relation(fields: [redTagAreaId], references: [id], onDelete: SetNull)
+  phases     ImplementationPhasePlan[]
+  areas      ImplementationArea[]
+  stepStates ImplementationStepState[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, status])
+}
+
+/// Planned dates of one of the seven phases (the Gantt chart bars).
+model ImplementationPhasePlan {
+  id           String   @id @default(uuid())
+  tenantId     String
+  projectId    String
+  phase        Int // 1 - 7
+  plannedStart DateTime
+  plannedEnd   DateTime
+
+  project ImplementationProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, phase])
+}
+
+/// An area in a project: its team and its storyboard slide.
+model ImplementationArea {
+  id                    String    @id @default(uuid())
+  tenantId              String
+  projectId             String
+  locationId            String
+  /// Phase 1.2: area champion and team (JSON array of user ids)
+  championId            String?
+  teamMemberIds         String    @default("[]")
+  /// Storyboard slide
+  beforePhotoUrl        String?
+  proposedAfterPhotoUrl String?
+  proposedAfterSource   String? // AI, UPLOAD
+  actualAfterPhotoUrl   String?
+  /// Short captions shown in the before / after photo headers
+  beforeCaption         String?
+  afterCaption          String?
+  keyImprovements       String    @default("[]") // JSON array of strings
+  expectedBenefits      String    @default("[]") // JSON array of strings
+  sustainmentPoints     String    @default("[]") // JSON array of strings: standardization and sustainment
+  /// Proposed "after" image generation
+  aiStatus              String    @default("IDLE") // IDLE, PENDING, READY, FAILED
+  aiError               String?
+  aiRequestedAt         DateTime?
+  sortOrder             Int       @default(0)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  project  ImplementationProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  location Location              @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, locationId])
+  @@index([tenantId, locationId])
+}
+
+/// A step confirmed by hand (for one area, or for the whole project when scopeKey = "PROJECT").
+model ImplementationStepState {
+  id            String   @id @default(uuid())
+  tenantId      String
+  projectId     String
+  scopeKey      String // "PROJECT" or the ImplementationArea id
+  stepKey       String // e.g. "1.3"
+  note          String?
+  completedById String?
+  completedAt   DateTime @default(now())
+
+  project ImplementationProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, scopeKey, stepKey])
 }

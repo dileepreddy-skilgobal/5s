@@ -30,6 +30,7 @@ import {
   CreditCard,
   Plug,
   UserCog,
+  FolderKanban,
 } from 'lucide-react';
 import { useRecognitionSettings } from '../../pages/gamification/recognitionSettings';
 
@@ -120,6 +121,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open = false, onClose }) => {
       users: { path: '/users', labelKey: 'nav.users', icon: <UserCog size={18} /> },
       roles: { path: '/roles-permissions', labelKey: 'nav.rolesPermissions', icon: <Users size={18} /> },
       locations: { path: '/locations', labelKey: 'nav.locations', icon: <MapPin size={18} /> },
+      projects: { path: '/projects', labelKey: 'nav.projects', icon: <FolderKanban size={18} /> },
       qrCodes: { path: '/qr-studio', labelKey: 'nav.qrCodes', icon: <QrCode size={18} /> },
       bulkImport: { path: '/imports', labelKey: 'nav.bulkImport', icon: <FileSpreadsheet size={18} /> },
       standards: { path: '/standards', labelKey: 'nav.standards', icon: <FileText size={18} /> },
@@ -149,7 +151,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open = false, onClose }) => {
           titleKey: 'navSection.setup',
           items: [item.organization, item.users, item.roles, item.locations, item.qrCodes, item.bulkImport, ...settingsItems, ...activityLogItems],
         },
-        { titleKey: 'navSection.program', items: [item.templates, item.schedules, item.standards] },
+        { titleKey: 'navSection.program', items: [item.projects, item.templates, item.schedules, item.standards] },
         { titleKey: 'navSection.followUp', items: [item.actions, item.observations, item.redTags] },
         { titleKey: 'navSection.results', items: [item.analytics, ...reportItems, item.recognition, item.training] },
       ];
@@ -158,7 +160,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open = false, onClose }) => {
     if (currentRole === 'PLANT_HEAD') {
       return [
         { titleKey: 'navSection.results', items: [item.analytics, ...reportItems] },
-        { titleKey: 'navSection.areas', items: [item.organization, item.locations, item.qrCodes, item.roles] },
+        { titleKey: 'navSection.areas', items: [item.projects, item.organization, item.locations, item.qrCodes, item.roles] },
         { titleKey: 'navSection.followUp', items: [item.actions, item.redTags, item.observations, item.schedules, item.templates] },
         { titleKey: 'navSection.learning', items: [item.recognition, item.standards, item.training] },
       ];
@@ -166,7 +168,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open = false, onClose }) => {
 
     if (currentRole === 'COORDINATOR_5S') {
       return [
-        { titleKey: 'navSection.program', items: [item.schedules, item.templates, item.standards] },
+        { titleKey: 'navSection.program', items: [item.projects, item.schedules, item.templates, item.standards] },
         { titleKey: 'navSection.followUp', items: [item.actions, item.redTags, item.observations] },
         { titleKey: 'navSection.areas', items: [item.organization, item.locations, item.qrCodes, item.roles] },
         { titleKey: 'navSection.results', items: [item.analytics, ...reportItems, item.recognition, item.training] },
@@ -175,7 +177,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open = false, onClose }) => {
 
     if (currentRole === 'DEPT_HEAD') {
       return [
-        { titleKey: 'navSection.myWork', items: [item.actionHub, item.locations, item.qrCodes, item.observations] },
+        { titleKey: 'navSection.myWork', items: [item.actionHub, item.projects, item.locations, item.qrCodes, item.observations] },
         { titleKey: 'navSection.followUp', items: [item.actions, item.redTags, item.schedules] },
         { titleKey: 'navSection.results', items: [item.analytics, ...reportItems, item.organization] },
         { titleKey: 'navSection.learning', items: [item.recognition, item.standards, item.training] },
@@ -184,7 +186,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open = false, onClose }) => {
 
     if (currentRole === 'AREA_OWNER') {
       return [
-        { titleKey: 'navSection.myWork', items: [item.actionHub, item.locations] },
+        { titleKey: 'navSection.myWork', items: [item.actionHub, item.projects, item.locations] },
         { titleKey: 'navSection.followUp', items: [item.actions, item.observations, item.redTags] },
         { titleKey: 'navSection.learning', items: [item.recognition, item.standards, item.training] },
       ];
@@ -206,7 +208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open = false, onClose }) => {
       // View-only leadership role (BRD 9.9): dashboards, registers and the areas behind them
       return [
         { titleKey: 'navSection.results', items: [item.analytics, ...reportItems, item.recognition] },
-        { titleKey: 'navSection.areas', items: [item.organization, item.locations, item.standards] },
+        { titleKey: 'navSection.areas', items: [item.projects, item.organization, item.locations, item.standards] },
       ];
     }
 

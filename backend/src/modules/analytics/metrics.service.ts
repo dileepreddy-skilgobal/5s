@@ -13,7 +13,7 @@ export const DAY_MS = 86400000;
 export const PILLAR_KEYS = ['S1_SORT', 'S2_SET_IN_ORDER', 'S3_SHINE', 'S4_STANDARDIZE', 'S5_SUSTAIN', 'S6_SAFETY'] as const;
 export type PillarKey = (typeof PILLAR_KEYS)[number];
 /** Executions whose results count (submitted for review, disputed or acknowledged). */
-const SCORED_STATUSES = ['SUBMITTED', 'DISPUTED', 'ACKNOWLEDGED'];
+export const SCORED_STATUSES = ['SUBMITTED', 'DISPUTED', 'ACKNOWLEDGED'];
 /** Corrective actions that are finished. */
 export const CLOSED_ACTION_STATUSES = ['VERIFIED', 'CLOSED'];
 /** Red tags that no longer occupy space / need a decision. */

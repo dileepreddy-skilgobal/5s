@@ -26,6 +26,7 @@ export const RoleGroups = {
   RED_TAG_REVIEWERS: ['ORG_ADMIN', 'PLANT_HEAD', 'COORDINATOR_5S', 'DEPT_HEAD', 'AREA_OWNER'],
   RED_TAG_CLOSERS: ['ORG_ADMIN', 'PLANT_HEAD', 'COORDINATOR_5S', 'DEPT_HEAD'],
   RECOGNITION_AWARDERS: ['ORG_ADMIN', 'PLANT_HEAD', 'COORDINATOR_5S'],
+  PROJECT_MANAGERS: ['ORG_ADMIN', 'PLANT_HEAD', 'COORDINATOR_5S'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type RoleGroup = keyof typeof RoleGroups;

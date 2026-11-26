@@ -71,6 +71,10 @@ export const RoleGroups = {
   /** Final red-tag closure (scrap / disposal). */
   RED_TAG_CLOSERS: ['ORG_ADMIN', 'PLANT_HEAD', 'COORDINATOR_5S', 'DEPT_HEAD'],
 
+  /** Plan and run 5S implementation projects (create, edit, choose areas). Area owners and champions edit their
+   * area's storyboard; the service checks that per area. */
+  PROJECT_MANAGERS: ['ORG_ADMIN', 'PLANT_HEAD', 'COORDINATOR_5S'],
+
   /** Award floating trophies. */
   RECOGNITION_AWARDERS: ['ORG_ADMIN', 'PLANT_HEAD', 'COORDINATOR_5S'],
 } as const satisfies Record<string, readonly string[]>;

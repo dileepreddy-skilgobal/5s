@@ -38,6 +38,7 @@ import { IntegrationsCoreModule } from './core/integrations/integrations.module'
 import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { RoutinesModule } from './modules/routines/routines.module';
 import { LocationInsightsModule } from './modules/location-insights/location-insights.module';
+import { ImplementationModule } from './modules/implementation/implementation.module';
 import { JwtAuthGuard } from './core/auth/jwt-auth.guard';
 import { RolesGuard } from './core/guards/roles.guard';
 
@@ -77,6 +78,7 @@ import { RolesGuard } from './core/guards/roles.guard';
     IntegrationsModule,
     RoutinesModule,
     LocationInsightsModule,
+    ImplementationModule,
   ],
   providers: [
     // Order matters: rate limit, authenticate, authorize, then enforce MFA enrolment policy.

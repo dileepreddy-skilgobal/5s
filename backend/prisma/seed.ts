@@ -34,6 +34,7 @@ import sharp = require('../src/core/storage/sharp');
 import { createStorageDriver } from '../src/core/storage/storage.driver';
 import { FILE_PATH } from '../src/core/storage/files.service';
 import { MAX_RATING, ScoringQuestion, scoreAudit } from '../src/modules/audit-executions/scoring';
+import { defaultPhasePlan } from '../src/modules/implementation/implementation-plan';
 import { renderLogo, renderScene, SceneName } from './seed-images';
 
 const prisma = new PrismaClient();
@@ -110,6 +111,7 @@ const TABLES_TO_WIPE = [
   'AuditExecution', 'AuditAnswer', 'Observation', 'CorrectiveAction', 'ActionHistoryLog', 'RedTag', 'TrophyAward',
   'Kudos', 'TrainingCertificate', 'TrainingProgress', 'Notification', 'PushDevice', 'StoredFile', 'AuthSession',
   'PasswordResetToken', 'ApiKey', 'WebhookEndpoint', 'WebhookDelivery', 'JobLease', 'RoutineItem', 'RoutineCheck',
+  'ImplementationProject', 'ImplementationPhasePlan', 'ImplementationArea', 'ImplementationStepState',
 ];
 
 interface UserSeed {
@@ -1089,6 +1091,149 @@ async function main() {
     })),
   });
 
+  // ---------------------------------------------------------------- 17. 5S implementation project
+  // The plant rollout follows the client's seven-phase plan. It began just before the first monthly audits, so those audits
+  // are each area's initial assessment and follow-ups. The first two S are at different stages: the CNC cell has finished
+  // Set in order but still has a red-tagged chuck at the machines, the Tool Crib and Line 1 have sorted, and Packing & Dispatch
+  // confirmed its sort by hand (nothing needed a tag) and is halfway through Set in order.
+  const projectStart = dayInPastMonth(3, 1, 9);
+  const projectEnd = new Date(projectStart.getTime() + 26 * 7 * DAY_MS);
+  const kaizenStart = new Date(projectStart.getTime() + 14 * DAY_MS);
+  // Current-state layout maps (step 4.1)
+  for (const key of ['cnc', 'pack']) {
+    const at = new Date(projectStart.getTime() + 30 * DAY_MS);
+    const fileUrl = await photo('floorColours', 'sneha', 'locationDocuments.fileUrl', at);
+    const file = await prisma.storedFile.findFirst({ where: { id: fileUrl.slice(FILE_PATH.length) }, select: { sizeBytes: true } });
+    await prisma.locationDocument.create({
+      data: {
+        tenantId, locationId: loc(key).id, title: `${loc(key).name} layout map (current state)`, docType: 'LAYOUT_MAP', fileUrl,
+        fileSizeKb: Math.ceil((file?.sizeBytes ?? 0) / 1024), version: '1.0', uploadedById: uid('sneha'), createdAt: at,
+      },
+    });
+  }
+  const project = await prisma.implementationProject.create({
+    data: {
+      tenantId,
+      code: `PRJ-${projectStart.getFullYear()}-001`,
+      name: 'Bengaluru Plant 5S rollout',
+      description: 'Plant-wide 5S implementation in Machining and Assembly, following the seven-phase plan agreed with management.',
+      vision: 'A safe, clean and organised plant where anyone can find what they need within 30 seconds and see an abnormality at a glance.',
+      sortingCriteria: 'Red-tag anything not used in the last 30 days, broken or unsafe items, stock above two days of need, and anything without an owner or a label.',
+      status: 'ACTIVE',
+      championId: uid('rajesh'),
+      startDate: projectStart,
+      targetEndDate: projectEnd,
+      kaizenStartDate: kaizenStart,
+      kaizenEndDate: new Date(kaizenStart.getTime() + 2 * DAY_MS),
+      redTagAreaId: loc('pack').id,
+      createdById: uid('sneha'),
+      createdAt: projectStart,
+      phases: { create: defaultPhasePlan(projectStart, projectEnd).map((ph) => ({ tenantId, ...ph })) },
+    },
+  });
+  const projectAreaSeeds: Array<{
+    area: string; champion: string; team: string[]; before: SceneName; after: SceneName | null; proposed: SceneName | null;
+    beforeCaption: string; afterCaption: string; improvements: string[]; benefits: string[]; sustainment: string[];
+  }> = [
+    {
+      area: 'cnc', champion: 'arun', team: ['suresh'], before: 'toolsOffBoard', after: 'toolsOnBoard', proposed: null,
+      beforeCaption: 'Tools left loose on the bench', afterCaption: 'Every tool in its marked place',
+      improvements: [
+        'Shadow board with an outlined, labelled place for every tool',
+        'Old fixture plates red-tagged and scrapped',
+        'Chip trays emptied at the end of every shift',
+        'Coolant leak at machine 2 fixed; absorbent pads stocked at the cell',
+        'Yellow floor marking for the tool cart and the chip bin',
+      ],
+      benefits: [
+        'Tool search at changeover down from about 10 minutes to under 1 minute',
+        'A missing tool is seen at a glance',
+        'Less damage to cutting tools and gauges',
+        'Safer, dry floor around the machines',
+        'Faster, more predictable changeovers',
+      ],
+      sustainment: [
+        'Shadow-board check in the daily routine (start of each shift)',
+        'CNC tooling standard posted at the cell',
+        'Chip trays and coolant level checked at shift end',
+        'Monthly 5S audit by the plant auditor',
+        'Owner: CNC team leader; backup: machining manager',
+      ],
+    },
+    {
+      area: 'crib', champion: 'arun', team: [], before: 'toolCrib', after: null, proposed: 'cleanMachine',
+      beforeCaption: 'Mixed bins and unlabelled shelves', afterCaption: 'Clean, labelled storage by tool size',
+      improvements: ['Bins relabelled by tool size', 'Gauges moved to a closed, dust-free cabinet', 'Min / max stock marks on every bin', 'Issue counter cleared of spare parts'],
+      benefits: ['Right tool issued first time', 'No over-ordering of cutting tools', 'Gauges stay calibrated longer'],
+      sustainment: ['Weekly bin and label check by the crib keeper', 'Min / max review every month', 'Included in the monthly 5S audit'],
+    },
+    {
+      area: 'line1', champion: 'deepa', team: ['ravi'], before: 'blockedExtinguisher', after: null, proposed: 'floorColours',
+      beforeCaption: 'Extinguisher and walkway blocked', afterCaption: 'Marked walkways, keep-clear zones',
+      improvements: [
+        'Keep-clear box painted in front of every fire extinguisher',
+        'Green pedestrian walkway and yellow line-side lanes',
+        'Old bracket stock returned to the main store',
+        'Marked places for bins and trolleys at each station',
+      ],
+      benefits: ['Safety equipment reachable at all times', 'Safer movement for people and trolleys', 'Less material searching at the line'],
+      sustainment: ['Daily walkway and extinguisher check by the line leader', 'Floor markings repainted when worn (monthly check)', 'Monthly 5S and safety audit'],
+    },
+    {
+      area: 'pack', champion: 'deepa', team: ['ravi'], before: 'boxesUnlabelled', after: null, proposed: 'boxesLabelled',
+      beforeCaption: 'Unlabelled boxes at the dispatch bay', afterCaption: 'Every box labelled at the table',
+      improvements: ['Labels printed at each packing table', 'Marked floor positions for every outgoing pallet', 'Red-tag corner kept to one marked bay', 'Packing materials stored by size at each table'],
+      benefits: ['No unlabelled boxes reach dispatch', 'Faster loading with pallets in pick order', 'Fewer wrong shipments', 'Orderly, professional dispatch area for customer visits'],
+      sustainment: ['Labelling standard at every table', 'Sort and Shine checks in the daily routine', 'Dispatch-label question in the monthly audit', 'Owner: assembly team leader'],
+    },
+  ];
+  const projectAreas = new Map<string, string>();
+  for (const [i, a] of projectAreaSeeds.entries()) {
+    const at = new Date(projectStart.getTime() + (20 + i) * DAY_MS);
+    const by = loc(a.area).owner;
+    const area = await prisma.implementationArea.create({
+      data: {
+        tenantId,
+        projectId: project.id,
+        locationId: loc(a.area).id,
+        championId: uid(a.champion),
+        teamMemberIds: JSON.stringify(a.team.map((k) => uid(k))),
+        beforePhotoUrl: await photo(a.before, by, 'implementation.beforePhotoUrl', at),
+        actualAfterPhotoUrl: a.after ? await photo(a.after, by, 'implementation.actualAfterPhotoUrl', at) : null,
+        proposedAfterPhotoUrl: a.proposed ? await photo(a.proposed, by, 'implementation.proposedAfterPhotoUrl', at) : null,
+        proposedAfterSource: a.proposed ? 'UPLOAD' : null,
+        beforeCaption: a.beforeCaption,
+        afterCaption: a.afterCaption,
+        keyImprovements: JSON.stringify(a.improvements),
+        expectedBenefits: JSON.stringify(a.benefits),
+        sustainmentPoints: JSON.stringify(a.sustainment),
+        sortOrder: i + 1,
+        createdAt: projectStart,
+      },
+    });
+    projectAreas.set(a.area, area.id);
+  }
+  // Steps with no record in the app to check, confirmed by the people who did them
+  const confirmations = [
+    { step: '1.3', scope: 'PROJECT', by: 'sneha', days: 10, note: 'Budget of ₹1.5 lakh approved; paint, labels and shadow boards ordered.' },
+    { step: '1.5', scope: 'PROJECT', by: 'sneha', days: 17, note: 'Three-day kaizen held with all four area teams.' },
+    { step: '1.6', scope: 'PROJECT', by: 'rajesh', days: 8, note: 'Vision shared at the plant town hall and posted at every entrance.' },
+    { step: '3.3', scope: 'pack', by: 'deepa', days: 30, note: 'Sort sweep done: nothing unneeded found; the red-tag corner was checked.' },
+    { step: '4.2', scope: 'cnc', by: 'arun', days: 36, note: 'Plan agreed: shadow board at machine 2, chip-tray schedule, floor marking for tool carts.' },
+    { step: '4.2', scope: 'pack', by: 'deepa', days: 40, note: 'Pallet positions and label stations agreed with the dispatch team.' },
+  ];
+  await prisma.implementationStepState.createMany({
+    data: confirmations.map((c) => ({
+      tenantId,
+      projectId: project.id,
+      scopeKey: c.scope === 'PROJECT' ? 'PROJECT' : projectAreas.get(c.scope),
+      stepKey: c.step,
+      note: c.note,
+      completedById: uid(c.by),
+      completedAt: new Date(projectStart.getTime() + c.days * DAY_MS),
+    })),
+  });
+
   // Storage used, as FilesService keeps it after each upload
   const stored = await prisma.storedFile.aggregate({ where: { tenantId }, _sum: { sizeBytes: true } });
   await prisma.tenant.update({ where: { id: tenantId }, data: { storageUsedMb: Math.ceil((stored._sum.sizeBytes ?? 0) / 1048576) } });
@@ -1110,6 +1255,7 @@ async function main() {
     beforeAfterPairs: await prisma.locationEvidence.count(),
     trophyAwards: await prisma.trophyAward.count(),
     kudos: await prisma.kudos.count(),
+    projectAreas: await prisma.implementationArea.count(),
     photos: await prisma.storedFile.count(),
   };
   console.log(`Done: 1 organization (${tenant.name})${plan ? ` on the ${plan.name} plan` : ''}.`);

@@ -84,6 +84,7 @@ const en = {
     users: 'Users',
     rolesPermissions: 'Roles & permissions',
     locations: '{terms:location}',
+    projects: '5S projects',
     qrCodes: 'QR codes',
     bulkImport: 'Bulk import',
     standards: 'Standards',

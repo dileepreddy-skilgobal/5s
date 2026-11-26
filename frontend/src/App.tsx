@@ -58,6 +58,8 @@ const TrainingAcademyPage = lazy(() => import('./pages/training/TrainingAcademyP
 // Gamification, Trophies & Recognition
 const UsersPage = lazy(() => import('./pages/users/UsersPage').then((m) => ({ default: m.UsersPage })));
 const RecognitionPage = lazy(() => import('./pages/gamification/RecognitionPage').then((m) => ({ default: m.RecognitionPage })));
+const ProjectsPage = lazy(() => import('./pages/projects/ProjectsPage').then((m) => ({ default: m.ProjectsPage })));
+const ProjectDetailPage = lazy(() => import('./pages/projects/ProjectDetailPage').then((m) => ({ default: m.ProjectDetailPage })));
 
 const PageLoadingFallback: React.FC = () => {
   const { t } = useI18n();
@@ -295,6 +297,9 @@ const AppRoutes: React.FC = () => {
               </RoleProtectedRoute>
             }
           />
+          {/* 5S implementation projects: readable by every member; the server limits changes to managers and each area's owner or champion */}
+          <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/projects/:id" element={<ProjectDetailPage />} />
           <Route path="/standards" element={<StandardsPage />} />
           <Route path="/standards/:id" element={<StandardDetailPage />} />
 
