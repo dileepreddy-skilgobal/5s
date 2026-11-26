@@ -38,9 +38,32 @@ jobs:
           COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
           SEED_DEMO_DATA: ${{ github.event.inputs.seed_demo_data == 'RESET' && 'true' || 'false' }}
         run: |
+          missing=""
+          [ -z "$SSH_KEY" ] && missing="$missing DROPLET_SSH_KEY"
+          [ -z "$DEPLOY_HOST" ] && missing="$missing DROPLET_HOST"
+          [ -z "$DEPLOY_USER" ] && missing="$missing DROPLET_USER"
+          if [ -n "$missing" ]; then
+            # Pushes before the Droplet is set up should not fail; a manual run should say what is missing
+            if [ "${{ github.event_name }}" = "workflow_run" ]; then
+              echo "::warning::Deploy skipped: secret(s) not set:$missing (Settings → Secrets and variables → Actions)"
+              exit 0
+            fi
+            echo "::error::Secret(s) not set:$missing (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          # tr: a key pasted from Windows can carry CR line endings, which ssh rejects
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
-          ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
+          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null \
+            || { echo "::error::DROPLET_SSH_KEY is not a valid private key (paste the whole id_ed25519 file, not the .pub, and the key must have no passphrase)"; exit 1; }
+
+          SSH="ssh -i $HOME/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new"
+          $SSH "$DEPLOY_USER@$DEPLOY_HOST" true \
+            || { echo "::error::Cannot SSH to $DEPLOY_USER@$DEPLOY_HOST (check the IP, the user, and that the public key is in ~/.ssh/authorized_keys of that user on the Droplet)"; exit 1; }
+          $SSH "$DEPLOY_USER@$DEPLOY_HOST" "test -d /var/www/5s/.git" \
+            || { echo "::error::/var/www/5s is not a git clone on the Droplet (do the 'Clone the repository' step first)"; exit 1; }
+
+          $SSH "$DEPLOY_USER@$DEPLOY_HOST" \
             "set -e; cd /var/www/5s && git fetch --prune origin main && git reset --hard $COMMIT && SEED_DEMO_DATA=$SEED_DEMO_DATA bash scripts/deploy.sh"
