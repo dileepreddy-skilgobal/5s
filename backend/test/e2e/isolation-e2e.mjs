@@ -89,7 +89,11 @@ r = await req('POST', `/users/${plainUser.id}/roles`, { token: A, body: { roleId
 check('cannot assign SUPER_ADMIN role -> 403', r.status === 403, r.status);
 
 // ---- Gamification isolation ----
-r = await req('POST', '/analytics/gamification/award-trophy', { token: A, body: { trophyId: 'GOLDEN_BROOM', newLocationId: ownLoc.id, citation: 'ISO-iso test' } });
+// Any location that does not already hold the trophy (the demo data gives it to one of them)
+for (const loc of (await req('GET', '/locations', { token: A })).data) {
+  r = await req('POST', '/analytics/gamification/award-trophy', { token: A, body: { trophyId: 'GOLDEN_BROOM', newLocationId: loc.id, citation: 'ISO-iso test' } });
+  if (r.status !== 409) break;
+}
 check('award trophy to own location -> 2xx', r.status < 300, r.status);
 const apexBroom = (await apex('GET', '/analytics/gamification/trophies')).data.floatingTrophies.find((t) => t.id === 'GOLDEN_BROOM');
 check('other tenant trophy unaffected', apexBroom.currentHolder?.locationId !== ownLoc.id, apexBroom.currentHolder?.locationName ?? 'no holder');
